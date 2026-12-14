@@ -71,6 +71,16 @@ button:disabled{opacity:.4}
   <p id="range" class="sub" style="margin-top:10px">Range: unknown</p>
 </section>
 
+<section>
+  <h2>Belt tension</h2>
+  <p class="sub">Turns one motor on its own to take up slack. Each button moves only that motor, and the other stays still. When the belts feel even, press Sync motors so the clock knows both are in step. Do this before setting the ends.</p>
+  <label>Left motor</label>
+  <div class="row"><button class="alt ten" data-m="L" data-s="-50">‹ 50</button><button class="alt ten" data-m="L" data-s="-10">‹ 10</button><button class="alt ten" data-m="L" data-s="10">10 ›</button><button class="alt ten" data-m="L" data-s="50">50 ›</button></div>
+  <label>Right motor</label>
+  <div class="row"><button class="alt ten" data-m="R" data-s="-50">‹ 50</button><button class="alt ten" data-m="R" data-s="-10">‹ 10</button><button class="alt ten" data-m="R" data-s="10">10 ›</button><button class="alt ten" data-m="R" data-s="50">50 ›</button></div>
+  <button id="tdone" disabled>Sync motors</button>
+</section>
+
 <script>
 const SVC='6e400001-b5a3-f393-e0a9-e50e24dcca9e', RXU='6e400002-b5a3-f393-e0a9-e50e24dcca9e', TXU='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
 const $=id=>document.getElementById(id);
@@ -88,7 +98,7 @@ function enable(on){document.querySelectorAll('button:not(#conn)').forEach(b=>b.
 enable(false);
 $('conn').onclick=async()=>{
   try{
-    const dev=await navigator.bluetooth.requestDevice({filters:[{namePrefix:'PlaneClock'}],optionalServices:[SVC]});
+    const dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:[SVC]});
     dev.addEventListener('gattserverdisconnected',()=>{rx=null;enable(false);$('stat').textContent='Disconnected';$('stat').className='bad'});
     const s=await (await dev.gatt.connect()).getPrimaryService(SVC);
     rx=await s.getCharacteristic(RXU);
@@ -119,6 +129,8 @@ $('flight').onclick=()=>{
 $('manual').onclick=()=>send({cmd:'manual',dur:+$('dur').value});
 $('stop').onclick=()=>send({cmd:'stop'});
 document.querySelectorAll('.cal').forEach(b=>b.onclick=()=>send({cmd:'cal',action:'jog',steps:+b.dataset.s}));
+document.querySelectorAll('.ten').forEach(b=>b.onclick=()=>send({cmd:'cal',action:'jog'+b.dataset.m,steps:+b.dataset.s}));
+$('tdone').onclick=()=>send({cmd:'cal',action:'tensiondone'});
 $('zero').onclick=()=>send({cmd:'cal',action:'zero'});
 $('setend').onclick=()=>send({cmd:'cal',action:'setend'});
 $('test0').onclick=()=>send({cmd:'cal',action:'goto',frac:0});
