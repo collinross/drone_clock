@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plane Clock Setup</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&display=swap">
+<style>
+:root{--bg:#eaf1f6;--card:#fff;--ink:#12263a;--mute:#5b7083;--line:#cbd8e3;--accent:#1f6fb2;--ok:#2e9a5b;--bad:#c9402f}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1a26;--card:#15263a;--ink:#e6eef5;--mute:#8ea4b8;--line:#27405a;--accent:#5aa9e6;--ok:#4cc27f;--bad:#ef7a68}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif;padding:16px;max-width:560px;margin-inline:auto}
+h1{font-size:2rem;font-weight:800;font-stretch:75%;margin:8px 0 2px}
+h2{font-size:1.1rem;font-weight:700;margin:0 0 10px}
+p.sub{margin:0 0 14px;color:var(--mute)}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:.85rem;color:var(--mute);margin:8px 0 3px}
+input{width:100%;padding:10px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--ink);font:inherit}
+button{font:inherit;font-weight:600;padding:10px 14px;border-radius:6px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer;margin:8px 6px 0 0}
+button.alt{background:transparent;color:var(--accent)}
+button:disabled{opacity:.4}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.track{position:relative;height:34px;border-radius:17px;background:linear-gradient(90deg,#d9402f,#e6b422,#2e9a5b);opacity:.9;margin:6px 0 2px}
+.track .mask{position:absolute;right:0;top:0;bottom:0;background:var(--card);opacity:.82;border-radius:0 17px 17px 0;transition:width .6s}
+.track .plane{position:absolute;top:-2px;font-size:26px;transition:left .6s;transform:translateX(-50%)}
+#stat{font-size:.9rem;color:var(--mute)}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+.tabs button{margin-top:0}
+</style>
+</head>
+<body>
+<h1>Plane Clock</h1>
+<p class="sub">Needs Chrome or Edge on Android, Windows, Mac or Linux. On iPhone use the Bluefy browser.</p>
+
+<section>
+  <div class="track"><div class="mask" id="mask" style="width:100%"></div><div class="plane" id="plane" style="left:0">✈</div></div>
+  <div id="stat">Not connected</div>
+  <button id="conn">Connect to clock</button>
+  <button class="alt" id="stop" disabled>Stop timer</button>
+</section>
+
+<section>
+  <h2>Wi-Fi</h2>
+  <label for="ssid">Network name</label><input id="ssid" autocapitalize="off">
+  <label for="pass">Password</label><input id="pass" type="password">
+  <button id="wifi" disabled>Send Wi-Fi to clock</button>
+</section>
+
+<section>
+  <h2>Track a flight</h2>
+  <div class="row">
+    <div><label for="fn">Flight number</label><input id="fn" placeholder="UA123" autocapitalize="characters"></div>
+    <div><label for="fd">Departure date</label><input id="fd" type="date"></div>
+  </div>
+  <label for="key">AeroDataBox (RapidAPI) key</label><input id="key" type="password" placeholder="saved on this phone and the clock">
+  <button id="flight" disabled>Start flight timer</button>
+</section>
+
+<section>
+  <h2>Set your own time</h2>
+  <label for="dur">Trip length (minutes, starting now)</label><input id="dur" type="number" min="1" value="120">
+  <button id="manual" disabled>Start timer</button>
+</section>
+
+<section>
+  <h2>Calibrate the rail</h2>
+  <p class="sub">1. Move the plane to the left end and press Set left end. 2. Move it to the right end and press Set right end. Jogging beyond the ends is allowed here.</p>
+  <div class="row"><button class="alt cal" data-s="-1000">« 1000</button><button class="alt cal" data-s="-100">‹ 100</button><button class="alt cal" data-s="100">100 ›</button><button class="alt cal" data-s="1000">1000 »</button></div>
+  <div class="row"><button id="zero" disabled>Set left end</button><button id="setend" disabled>Set right end</button></div>
+  <div class="row"><button class="alt" id="test0" disabled>Test: go left</button><button class="alt" id="test1" disabled>Test: go right</button><button class="alt" id="done" disabled>Done</button></div>
+  <p id="range" class="sub" style="margin-top:10px">Range: unknown</p>
+</section>
+
+<script>
+const SVC='6e400001-b5a3-f393-e0a9-e50e24dcca9e', RXU='6e400002-b5a3-f393-e0a9-e50e24dcca9e', TXU='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+const $=id=>document.getElementById(id);
+let rx=null;
+$('fd').value=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+for(const k of ['ssid','fn','key']) if(localStorage.getItem('pc_'+k)) $(k).value=localStorage.getItem('pc_'+k);
+const enc=new TextEncoder();
+async function send(o){
+  if(!rx) return;
+  o.now=Math.floor(Date.now()/1000);
+  const b=enc.encode(JSON.stringify(o)+'\n');
+  for(let i=0;i<b.length;i+=180) await rx.writeValueWithResponse(b.slice(i,i+180));
+}
+function enable(on){document.querySelectorAll('button:not(#conn)').forEach(b=>b.disabled=!on)}
+enable(false);
+$('conn').onclick=async()=>{
+  try{
+    const dev=await navigator.bluetooth.requestDevice({filters:[{namePrefix:'PlaneClock'}],optionalServices:[SVC]});
+    dev.addEventListener('gattserverdisconnected',()=>{rx=null;enable(false);$('stat').textContent='Disconnected';$('stat').className='bad'});
+    const s=await (await dev.gatt.connect()).getPrimaryService(SVC);
+    rx=await s.getCharacteristic(RXU);
+    const tx=await s.getCharacteristic(TXU);
+    await tx.startNotifications();
+    tx.addEventListener('characteristicvaluechanged',e=>{
+      try{show(JSON.parse(new TextDecoder().decode(e.target.value)))}catch(_){}
+    });
+    enable(true);
+  }catch(e){$('stat').textContent='Could not connect: '+e.message;$('stat').className='bad'}
+};
+function fmt(t){return new Date(t*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}
+function show(s){
+  const names={idle:'No timer running',wait:'Waiting for takeoff',fly:'In flight',landed:'Landed',cal:'Calibration mode'};
+  let t=(names[s.st]||s.st)+(s.fn?' · '+s.fn:'');
+  if(s.dep&&s.arr) t+=' · '+fmt(s.dep)+' to '+fmt(s.arr);
+  t+=' · Wi-Fi '+(s.wifi?'connected':'off')+(s.err?' · '+s.err:'');
+  $('stat').textContent=t;$('stat').className=s.err?'bad':(s.wifi?'ok':'');
+  const p=Math.round((s.p||0)*1000)/10;
+  $('plane').style.left=p+'%';$('mask').style.width=(100-p)+'%';
+  $('range').textContent='Range: '+s.range+' steps · current position: '+s.pos;
+}
+$('wifi').onclick=()=>{localStorage.setItem('pc_ssid',$('ssid').value);send({cmd:'wifi',ssid:$('ssid').value,pass:$('pass').value})};
+$('flight').onclick=()=>{
+  for(const k of ['fn','key']) localStorage.setItem('pc_'+k,$(k).value);
+  send({cmd:'flight',num:$('fn').value,date:$('fd').value,key:$('key').value});
+};
+$('manual').onclick=()=>send({cmd:'manual',dur:+$('dur').value});
+$('stop').onclick=()=>send({cmd:'stop'});
+document.querySelectorAll('.cal').forEach(b=>b.onclick=()=>send({cmd:'cal',action:'jog',steps:+b.dataset.s}));
+$('zero').onclick=()=>send({cmd:'cal',action:'zero'});
+$('setend').onclick=()=>send({cmd:'cal',action:'setend'});
+$('test0').onclick=()=>send({cmd:'cal',action:'goto',frac:0});
+$('test1').onclick=()=>send({cmd:'cal',action:'goto',frac:1});
+$('done').onclick=()=>send({cmd:'cal',action:'done'});
+</script>
+</body>
+</html>
