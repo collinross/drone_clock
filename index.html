@@ -75,9 +75,9 @@ button:disabled{opacity:.4}
   <h2>Belt tension</h2>
   <p class="sub">Turns one motor on its own to take up slack. Each button moves only that motor, and the other stays still. When the belts feel even, press Sync motors so the clock knows both are in step. Do this before setting the ends.</p>
   <label>Left motor</label>
-  <div class="row"><button class="alt ten" data-m="L" data-s="-50">‹ 50</button><button class="alt ten" data-m="L" data-s="-10">‹ 10</button><button class="alt ten" data-m="L" data-s="10">10 ›</button><button class="alt ten" data-m="L" data-s="50">50 ›</button></div>
+  <div class="row"><button class="alt ten" data-m="L" data-s="-1000">‹ 1000</button><button class="alt ten" data-m="L" data-s="-10">‹ 10</button><button class="alt ten" data-m="L" data-s="10">10 ›</button><button class="alt ten" data-m="L" data-s="1000">1000 ›</button></div>
   <label>Right motor</label>
-  <div class="row"><button class="alt ten" data-m="R" data-s="-50">‹ 50</button><button class="alt ten" data-m="R" data-s="-10">‹ 10</button><button class="alt ten" data-m="R" data-s="10">10 ›</button><button class="alt ten" data-m="R" data-s="50">50 ›</button></div>
+  <div class="row"><button class="alt ten" data-m="R" data-s="-1000">‹ 1000</button><button class="alt ten" data-m="R" data-s="-10">‹ 10</button><button class="alt ten" data-m="R" data-s="10">10 ›</button><button class="alt ten" data-m="R" data-s="1000">1000 ›</button></div>
   <button id="tdone" disabled>Sync motors</button>
 </section>
 
@@ -112,7 +112,7 @@ $('conn').onclick=async()=>{
 };
 function fmt(t){return new Date(t*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}
 function show(s){
-  const names={idle:'No timer running',wait:'Waiting for takeoff',fly:'In flight',landed:'Landed',cal:'Calibration mode'};
+  const names={idle:'No timer running',wait:'Waiting for takeoff',notime:'Waiting for the time (needs Wi-Fi, or press Start timer again)',nodata:'Looking up flight (check key, date and Wi-Fi)',fly:'In flight',landed:'Landed',cal:'Calibration mode'};
   let t=(names[s.st]||s.st)+(s.fn?' · '+s.fn:'');
   if(s.dep&&s.arr) t+=' · '+fmt(s.dep)+' to '+fmt(s.arr);
   t+=' · Wi-Fi '+(s.wifi?'connected':'off')+(s.err?' · '+s.err:'');
